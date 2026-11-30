@@ -49,7 +49,7 @@ export const STEPS = [
     id: "backgroundContent",
     title: "Background Contents",
     component: BackgroundContentStep,
-    fields: [],
+    fields: ["backgroundContents"],
   },
   {
     id: "review",

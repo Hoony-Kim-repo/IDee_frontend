@@ -15,6 +15,7 @@
 
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import z from "zod";
+import { MAX_TEXT_CONTENT_LENGTH } from "../../../../constants/backgroundContent";
 import { MAX_BIO_LENGTH } from "../../../../constants/bio";
 import { MAX_LINK_TITLE_LENGTH, MAX_LINKS } from "../../../../constants/links";
 import {
@@ -225,6 +226,38 @@ const keepActiveContents = (values) => {
   };
 };
 
+const textContentSchema = z
+  .string()
+  .trim()
+  .max(
+    MAX_TEXT_CONTENT_LENGTH,
+    `Text must be at most ${MAX_TEXT_CONTENT_LENGTH} characters`,
+  );
+
+// One slot of the card back. Which rules apply depends on its 'type' (discriminatedUnion looks at 'type' and picks the matching schema).
+// The types that are not reviewed yet accept any data (looseObject({})).
+// TODO : replace the loose entries when each editor is reviewed.
+const backgroundContentSchema = z.discriminatedUnion("type", [
+  // No type chosen yet: there is no data.
+  z.object({ type: z.literal(""), data: z.object({}) }),
+  z.object({
+    type: z.literal("text"),
+    data: z.object({ text: textContentSchema }),
+  }),
+  z.object({
+    type: z.literal("image"),
+    data: z.looseObject({}),
+  }),
+  z.object({
+    type: z.literal("links"),
+    data: z.looseObject({}),
+  }),
+  z.object({
+    type: z.literal("table"),
+    data: z.looseObject({}),
+  }),
+]);
+
 const profileSchema = z.looseObject({
   fullName: fullNameSchema,
   nickname: nicknameSchema,
@@ -234,6 +267,7 @@ const profileSchema = z.looseObject({
   links: linksSchema,
   bio: bioSchema,
   tags: tagsSchema,
+  backgroundContents: z.array(backgroundContentSchema),
 });
 
 export const createProfileSchema = z.preprocess(
