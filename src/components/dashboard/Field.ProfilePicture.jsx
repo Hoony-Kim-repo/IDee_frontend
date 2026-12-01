@@ -7,6 +7,9 @@
  *  - a File when the user picks an image
  *  - null when there is no picture (nothing picked, or the user removed it)
  *
+ * We use onFileAccept / onFileReject instead of onFileChange: after a refused file, picking a valid one makes onFileChange fire
+ * a last time with an EMPTY list of accepted files, which would wrongly clear the form value.
+ *
  * File type/size limits come from src/constants/profilePicture.js.
  * The upload widget blocks invalid files first, and the Zod schema checks them again.
  */
@@ -14,19 +17,13 @@ import { Badge, Button, Field, FileUpload } from "@chakra-ui/react";
 import { useFormContext } from "react-hook-form";
 import { LuFileImage } from "react-icons/lu";
 import {
-  MAX_PROFILE_PICTURE_BYTES,
-  MAX_PROFILE_PICTURE_MB,
-  PROFILE_PICTURE_ACCEPT,
-} from "../../constants/profilePicture";
+  DEFAULT_IMAGE_REJECT_MESSAGE,
+  IMAGE_ACCEPT,
+  IMAGE_REJECT_MESSAGES,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_MB,
+} from "../../constants/images";
 import FileUploadPreview from "./FileUploadPreview";
-
-// Human readable messages for the reasons the upload widget can reject a file.
-const REJECT_MESSAGES = {
-  DEFAULT_REJECT_MESSAGE:
-    "This file cannot be used. Please choose another image.",
-  FILE_INVALID_TYPE: "Please choose a PNG, JPG or WebP image.",
-  FILE_TOO_LARGE: `The image must be ${MAX_PROFILE_PICTURE_MB} MB or smaller.`,
-};
 
 const ProfilePictureField = () => {
   const {
@@ -36,23 +33,26 @@ const ProfilePictureField = () => {
     formState: { errors },
   } = useFormContext();
 
-  // Called whenever the file list changes: a file was picked, rejected, or removed with the X button on the preview.
-  const handleFileChange = (details) => {
-    const file = details.acceptedFiles?.[0] ?? null;
-    setValue("profilePicture", file, { shouldDirty: true });
+  // Called with the accepted files: the picked file, or an EMPTY array when the user removes the picture with the X button on the preview.
+  const handleFileAccept = (details) => {
+    // null (not undefined) means "no picture", the same as the default value.
+    // shouldDirty: "Do this later" asks for confirmation (setValue does not mark the form as changed by default).
+    setValue("profilePicture", details.files[0] ?? null, { shouldDirty: true });
 
-    const rejectReason = details.rejectedFiles?.[0]?.errors?.[0];
+    // Any error shown before belongs to an older attempt.
+    clearErrors("profilePicture");
+  };
 
-    if (rejectReason) {
-      setError("profilePicture", {
-        type: "manual",
-        message:
-          REJECT_MESSAGES[rejectReason] ??
-          REJECT_MESSAGES["DEFAULT_REJECT_MESSAGE"],
-      });
-    } else {
-      clearErrors("profilePicture");
-    }
+  // Called with the refused files and the reasons. A refused file never replaces the current picture; we only tell the user why
+  const handleFileReject = (details) => {
+    const rejectReason = details.files[0]?.errors?.[0];
+    if (!rejectReason) return;
+
+    setError("profilePicture", {
+      type: "manual",
+      message:
+        IMAGE_REJECT_MESSAGES[rejectReason] ?? DEFAULT_IMAGE_REJECT_MESSAGE,
+    });
   };
 
   return (
@@ -69,10 +69,11 @@ const ProfilePictureField = () => {
       </Field.Label>
 
       <FileUpload.Root
-        accept={PROFILE_PICTURE_ACCEPT}
-        maxFileSize={MAX_PROFILE_PICTURE_BYTES}
+        accept={IMAGE_ACCEPT}
+        maxFileSize={MAX_IMAGE_BYTES}
         maxFiles={1}
-        onFileChange={handleFileChange}
+        onFileAccept={handleFileAccept}
+        onFileReject={handleFileReject}
       >
         <FileUpload.HiddenInput />
         <FileUpload.Trigger asChild>
@@ -84,7 +85,7 @@ const ProfilePictureField = () => {
       </FileUpload.Root>
 
       <Field.HelperText>
-        PNG, JPG or WebP, up to {MAX_PROFILE_PICTURE_MB} MB.
+        PNG, JPG or WebP, up to {MAX_IMAGE_MB} MB.
       </Field.HelperText>
       <Field.ErrorText>{errors.profilePicture?.message}</Field.ErrorText>
     </Field.Root>

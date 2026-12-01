@@ -17,12 +17,12 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import z from "zod";
 import { MAX_TEXT_CONTENT_LENGTH } from "../../../../constants/backgroundContent";
 import { MAX_BIO_LENGTH } from "../../../../constants/bio";
-import { MAX_LINK_TITLE_LENGTH, MAX_LINKS } from "../../../../constants/links";
 import {
-  MAX_PROFILE_PICTURE_BYTES,
-  MAX_PROFILE_PICTURE_MB,
-  PROFILE_PICTURE_ACCEPT,
-} from "../../../../constants/profilePicture";
+  IMAGE_ACCEPT,
+  MAX_IMAGE_BYTES,
+  MAX_IMAGE_MB,
+} from "../../../../constants/images";
+import { MAX_LINK_TITLE_LENGTH, MAX_LINKS } from "../../../../constants/links";
 import {
   MAX_TAG_GROUPS,
   MAX_TAG_LENGTH,
@@ -91,13 +91,10 @@ const jobTitleSchema = z
 // Optional field: a File, or null when there is no picture.
 // The upload widget already blocks invalid files; this is the safety net.
 // (The server must check type and size again: browser data can be faked.)
-const profilePictureSchema = z
+const imageFileSchema = z
   .file()
-  .max(
-    MAX_PROFILE_PICTURE_BYTES,
-    `The image must be ${MAX_PROFILE_PICTURE_MB} MB or smaller.`,
-  )
-  .mime(PROFILE_PICTURE_ACCEPT, "Please choose a PNG, JPG or WebP image.")
+  .max(MAX_IMAGE_BYTES, `The image must be ${MAX_IMAGE_MB} MB or smaller.`)
+  .mime(IMAGE_ACCEPT, "Please choose a PNG, JPG or WebP image.")
   .nullable();
 
 // True when the text starts with a scheme such as "https:" or "javascript:".
@@ -246,7 +243,7 @@ const backgroundContentSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("image"),
-    data: z.looseObject({}),
+    data: z.object({ file: imageFileSchema, url: z.string() }),
   }),
   z.object({
     type: z.literal("links"),
@@ -263,7 +260,7 @@ const profileSchema = z.looseObject({
   nickname: nicknameSchema,
   phoneNumber: phoneNumberSchema,
   jobTitle: jobTitleSchema,
-  profilePicture: profilePictureSchema,
+  profilePicture: imageFileSchema,
   links: linksSchema,
   bio: bioSchema,
   tags: tagsSchema,

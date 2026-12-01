@@ -18,6 +18,7 @@ export const CONTENT_REGISTRY = {
     description: "Upload an image",
     editor: ImageContentEditor,
     defaultData: {
+      file: null,
       url: "",
     },
   },
