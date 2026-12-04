@@ -26,8 +26,9 @@ export const CONTENT_REGISTRY = {
     label: "Links",
     description: "List of external Links",
     editor: LinksContentEditor,
+    // One empty row to start with; empty rows are dropped by the schema on submit.
     defaultData: {
-      links: [],
+      links: [{ title: "", url: "" }],
     },
   },
   table: {

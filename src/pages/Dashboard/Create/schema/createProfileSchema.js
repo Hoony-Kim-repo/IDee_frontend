@@ -247,7 +247,7 @@ const backgroundContentSchema = z.discriminatedUnion("type", [
   }),
   z.object({
     type: z.literal("links"),
-    data: z.looseObject({}),
+    data: z.object({ links: linksSchema }),
   }),
   z.object({
     type: z.literal("table"),

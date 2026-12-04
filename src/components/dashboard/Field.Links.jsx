@@ -12,6 +12,8 @@
  * Props:
  *  - name      : field array name in the form (e.g. "links")
  *  - maxLinks  : maximum number of rows
+ *  - legend    : name of the group, shown and read by screen readers. Give each instance on a page a different one.
+ *  - optional  : show the "Optional" badge (default: true)
  */
 import {
   Badge,
@@ -25,7 +27,12 @@ import {
 import { get, useFieldArray, useFormContext } from "react-hook-form";
 import { MAX_LINKS } from "../../constants/links";
 
-const LinksField = ({ name, maxLinks = MAX_LINKS }) => {
+const LinksField = ({
+  name,
+  maxLinks = MAX_LINKS,
+  legend = "Links",
+  optional = true,
+}) => {
   const {
     control,
     register,
@@ -42,10 +49,12 @@ const LinksField = ({ name, maxLinks = MAX_LINKS }) => {
   return (
     <Fieldset.Root>
       <Fieldset.Legend>
-        Links{" "}
-        <Badge size={"xs"} variant={"surface"}>
-          Optional
-        </Badge>
+        {legend}{" "}
+        {optional && (
+          <Badge size={"xs"} variant={"surface"}>
+            Optional
+          </Badge>
+        )}
       </Fieldset.Legend>
 
       {/* Visible text, because a disabled button cannot be focused and screen reader users would never learn why it is disabled. */}
